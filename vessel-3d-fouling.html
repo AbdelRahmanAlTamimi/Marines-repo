@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marines — 3D Hull Visualization – Fouling Mapping</title>
+<link rel="icon" href="./assets/images/IMG_0518-removebg-preview.svg" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/css/style.css">
+<style>
+  html, body {
+    height: 100%;
+    background: #050c14;
+    color: #c8dde8;
+    overflow-x: hidden;
+  }
+  .standalone-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem;
+    gap: 0.75rem;
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+  .standalone-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.25rem;
+  }
+  .standalone-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #93c5fd;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(0, 200, 255, 0.2);
+    background: rgba(0, 200, 255, 0.06);
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .standalone-back:hover {
+    background: rgba(0, 200, 255, 0.16);
+    color: #ffffff;
+  }
+  .standalone-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 1rem;
+  }
+  .standalone-shell .hull-showcase {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .standalone-shell .hull-viewer {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .standalone-shell .hv-stage {
+    flex: 1;
+    min-height: clamp(320px, 54dvh, 640px);
+    aspect-ratio: auto;
+  }
+  .standalone-shell .hull-showcase__caption {
+    color: #94a3b8;
+    justify-content: center;
+  }
+  .standalone-shell .hull-showcase__caption-text {
+    color: #e2e8f0;
+  }
+  @media (min-width: 768px) {
+    .standalone-shell { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="standalone-shell">
+    <header class="standalone-nav">
+      <a href="./index.html#case-study" class="standalone-back">
+        <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        <span>Back to Marines</span>
+      </a>
+      <a href="./index.html" class="standalone-brand">
+        <img src="./assets/images/IMG_0518-removebg-preview.svg" alt="Marines logo" width="28" height="28">
+        <span>Marines</span>
+      </a>
+    </header>
+
+    <figure class="hull-showcase">
+      <div class="hull-viewer" data-hull-viewer>
+        <div class="hv-header">
+          <div class="hv-header__meta">
+            <span class="hv-status-dot" aria-hidden="true"></span>
+            <div>
+              <div class="hv-header__title">3D Fouling Distribution Map</div>
+              <div class="hv-header__sub">Bulk Carrier · ROV-7 Inspection · Aqaba Port · 2025-03-04</div>
+            </div>
+          </div>
+
+          <div class="hv-header__actions">
+            <button type="button" class="hv-action-btn" data-action="xray" aria-pressed="false" title="Toggle X-Ray Waterline">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>X-Ray</span>
+            </button>
+            <button type="button" class="hv-action-btn" data-action="cross" aria-pressed="false" title="Toggle Cross-Section View">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v18" />
+                <path d="M3 12h18" />
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+              </svg>
+              <span>Under Hull</span>
+            </button>
+            <button type="button" class="hv-action-btn" data-action="reset" title="Reset Camera View">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span class="hv-action-btn__hide-xs">Reset</span>
+            </button>
+            <button type="button" class="hv-action-btn hv-action-btn--accent" data-action="fullscreen" aria-pressed="false" aria-label="View in fullscreen" title="Toggle Fullscreen">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+              <span class="hv-action-btn__hide-xs" data-fs-label>Fullscreen</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hv-stage is-touch-active" data-hull-stage>
+          <canvas class="hv-canvas" data-hull-canvas tabindex="0"
+            aria-label="Interactive 3D bulk carrier hull biofouling map"></canvas>
+          <div class="hv-loader" data-hull-loader aria-live="polite">
+            <div class="hv-spinner" aria-hidden="true"></div>
+            <span>Initializing 3D Hull Model…</span>
+          </div>
+          <div class="hv-hint" aria-hidden="true">
+            <span class="hv-hint--desktop">Drag to rotate · Hover or click zone · Ctrl+Scroll to zoom</span>
+            <span class="hv-hint--touch">Drag to rotate · Pinch to zoom · Tap hull zone</span>
+          </div>
+          <div class="hv-wheel-hint" data-wheel-hint aria-hidden="true">
+            Use Ctrl/⌘ + Scroll or +/− buttons to zoom
+          </div>
+          <div class="hv-zoom-group" role="group" aria-label="Zoom controls">
+            <button type="button" class="hv-zoom-btn" data-action="zoom-in" aria-label="Zoom in" title="Zoom in">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+            <button type="button" class="hv-zoom-btn" data-action="zoom-out" aria-label="Zoom out" title="Zoom out">
+              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
+          <div class="hv-tooltip" data-hull-tooltip role="status" aria-live="polite"></div>
+          <div class="hv-toast" data-hull-toast role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="hv-tabs" role="tablist" aria-label="3D viewer panels">
+          <button type="button" class="hv-tab is-active" role="tab" aria-selected="true" data-dock-tab="inspector">Zone Inspector</button>
+          <button type="button" class="hv-tab" role="tab" aria-selected="false" data-dock-tab="controls">View Controls</button>
+          <button type="button" class="hv-tab" role="tab" aria-selected="false" data-dock-tab="legend">Classification</button>
+        </div>
+
+        <div class="hv-dock">
+          <div class="hv-panel is-active" data-dock-panel="inspector" role="tabpanel" aria-label="Zone Inspector">
+            <div class="hv-panel__head">
+              <h3>Zone Inspector</h3>
+              <span class="hv-panel__note">Select or hover hull</span>
+            </div>
+            <div data-zone-content></div>
+            <div class="hv-zone-chips" role="group" aria-label="Quick inspect hull zones">
+              <button type="button" class="hv-chip is-active" data-zone-select="bow_bulb" aria-pressed="true">Bow Bulb</button>
+              <button type="button" class="hv-chip" data-zone-select="flat_bottom" aria-pressed="false">Flat Bottom</button>
+              <button type="button" class="hv-chip" data-zone-select="port_seachest" aria-pressed="false">Sea Chest</button>
+              <button type="button" class="hv-chip" data-zone-select="propeller" aria-pressed="false">Propeller</button>
+              <button type="button" class="hv-chip" data-zone-select="rudder" aria-pressed="false">Rudder</button>
+              <button type="button" class="hv-chip" data-zone-select="boot_top" aria-pressed="false">Boot Top</button>
+            </div>
+          </div>
+
+          <div class="hv-panel" data-dock-panel="controls" role="tabpanel" aria-label="View Controls">
+            <div class="hv-panel__head">
+              <h3>View Controls</h3>
+              <span class="hv-panel__note">Live parameters</span>
+            </div>
+            <div class="hv-sliders">
+              <div class="hv-slider-row">
+                <label for="hv-draft">Draft Level</label>
+                <input type="range" id="hv-draft" data-ctrl="draft" min="20" max="80" value="50">
+                <span class="hv-slider-val" data-val="draft">50%</span>
+              </div>
+              <div class="hv-slider-row">
+                <label for="hv-opacity">Hull Opacity</label>
+                <input type="range" id="hv-opacity" data-ctrl="opacity" min="20" max="100" value="100">
+                <span class="hv-slider-val" data-val="opacity">100%</span>
+              </div>
+              <div class="hv-slider-row">
+                <label for="hv-rotspeed">Auto Rotate</label>
+                <input type="range" id="hv-rotspeed" data-ctrl="rotspeed" min="0" max="100" value="20">
+                <span class="hv-slider-val" data-val="rotspeed">20%</span>
+              </div>
+            </div>
+            <div class="hv-ctrl-buttons">
+              <button type="button" class="hv-ctrl-btn" data-action="xray" aria-pressed="false">X-Ray Waterline</button>
+              <button type="button" class="hv-ctrl-btn" data-action="cross" aria-pressed="false">Cross-Section</button>
+              <button type="button" class="hv-ctrl-btn" data-action="reset">Reset Camera</button>
+            </div>
+          </div>
+
+          <div class="hv-panel" data-dock-panel="legend" role="tabpanel" aria-label="Fouling Classification">
+            <div class="hv-panel__head">
+              <h3>Fouling Classification</h3>
+              <span class="hv-panel__note">IMO / ROV scale</span>
+            </div>
+            <div class="hv-legend-grid">
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:linear-gradient(90deg,#00e5a0,#00b87a)"></span>
+                <div>
+                  <div class="hv-leg__name">Clean</div>
+                  <div class="hv-leg__range">t&lt;5mm · d&lt;0.30</div>
+                </div>
+              </div>
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:linear-gradient(90deg,#aeea00,#76b800)"></span>
+                <div>
+                  <div class="hv-leg__name">Light</div>
+                  <div class="hv-leg__range">t&lt;20mm · d&lt;0.35</div>
+                </div>
+              </div>
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:linear-gradient(90deg,#ffb300,#e65100)"></span>
+                <div>
+                  <div class="hv-leg__name">Moderate</div>
+                  <div class="hv-leg__range">t&lt;35mm · d&lt;0.65</div>
+                </div>
+              </div>
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:linear-gradient(90deg,#ff4545,#b71c1c)"></span>
+                <div>
+                  <div class="hv-leg__name">Heavy</div>
+                  <div class="hv-leg__range">t≥35mm · d≥0.65</div>
+                </div>
+              </div>
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:#eceff1"></span>
+                <div>
+                  <div class="hv-leg__name hv-leg__name--muted">Above Waterline</div>
+                  <div class="hv-leg__range">No fouling</div>
+                </div>
+              </div>
+              <div class="hv-leg">
+                <span class="hv-leg__swatch" style="background:#546e7a"></span>
+                <div>
+                  <div class="hv-leg__name hv-leg__name--muted">Boot Top</div>
+                  <div class="hv-leg__range">Waterline band</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <figcaption class="hull-showcase__caption">
+        <span class="hull-showcase__caption-text">Case Study: 3D Hull Visualization – Fouling Mapping</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <script defer src="./assets/js/hull-viewer.js"></script>
+</body>
+</html>
