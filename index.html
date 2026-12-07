@@ -498,13 +498,6 @@
                   </svg>
                   <span>Under Hull</span>
                 </button>
-                <button type="button" class="hv-action-btn" data-action="reset" title="Reset Camera View">
-                  <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
-                  <span class="hv-action-btn__hide-xs">Reset</span>
-                </button>
                 <button type="button" class="hv-action-btn hv-action-btn--accent" data-action="fullscreen"
                   aria-pressed="false" aria-label="View in fullscreen" title="Toggle Fullscreen">
                   <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -521,18 +514,12 @@
             <!-- 3D WebGL Stage -->
             <div class="hv-stage" data-hull-stage>
               <canvas class="hv-canvas" data-hull-canvas tabindex="0"
-                aria-label="Interactive 3D bulk carrier hull biofouling map. Use arrow keys to rotate, plus and minus to zoom, or R to reset view."></canvas>
+                aria-label="Interactive 3D bulk carrier hull biofouling map. Use arrow keys to rotate and plus or minus to zoom."></canvas>
 
               <!-- Loading State -->
               <div class="hv-loader" data-hull-loader aria-live="polite">
                 <div class="hv-spinner" aria-hidden="true"></div>
                 <span>Initializing 3D Hull Model…</span>
-              </div>
-
-              <!-- Subtle Interaction Hint -->
-              <div class="hv-hint" aria-hidden="true">
-                <span class="hv-hint--desktop">Drag to rotate · Hover or click zone · Ctrl+Scroll to zoom</span>
-                <span class="hv-hint--touch">Drag to rotate · Pinch to zoom · Tap hull zone</span>
               </div>
 
               <!-- Wheel Scroll Safety Toast -->
@@ -624,16 +611,15 @@
                     <input type="range" id="hv-opacity" data-ctrl="opacity" min="20" max="100" value="100">
                     <span class="hv-slider-val" data-val="opacity">100%</span>
                   </div>
-                  <div class="hv-slider-row">
-                    <label for="hv-rotspeed">Auto Rotate</label>
-                    <input type="range" id="hv-rotspeed" data-ctrl="rotspeed" min="0" max="100" value="20">
-                    <span class="hv-slider-val" data-val="rotspeed">20%</span>
-                  </div>
                 </div>
-                <div class="hv-ctrl-buttons">
-                  <button type="button" class="hv-ctrl-btn" data-action="xray" aria-pressed="false">X-Ray Waterline</button>
-                  <button type="button" class="hv-ctrl-btn" data-action="cross" aria-pressed="false">Cross-Section</button>
-                  <button type="button" class="hv-ctrl-btn" data-action="reset">Reset Camera</button>
+                <div class="hv-presets-group">
+                  <div class="hv-presets__label">Quick Angles</div>
+                  <div class="hv-presets" role="group" aria-label="Camera angle presets">
+                    <button type="button" class="hv-preset-btn is-active" data-view-preset="overview" aria-pressed="true">Overview</button>
+                    <button type="button" class="hv-preset-btn" data-view-preset="under" aria-pressed="false">Under Hull</button>
+                    <button type="button" class="hv-preset-btn" data-view-preset="bow" aria-pressed="false">Bow</button>
+                    <button type="button" class="hv-preset-btn" data-view-preset="stern" aria-pressed="false">Stern</button>
+                  </div>
                 </div>
               </div>
 

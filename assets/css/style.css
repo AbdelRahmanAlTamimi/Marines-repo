@@ -727,7 +727,7 @@ section[id] {
 .hv-zoom-btn:focus-visible,
 .hv-tab:focus-visible,
 .hv-chip:focus-visible,
-.hv-ctrl-btn:focus-visible,
+.hv-preset-btn:focus-visible,
 .hv-touch-gate:focus-visible,
 .hv-touch-lock:focus-visible {
   outline: 2px solid var(--hv-cyan);
@@ -843,35 +843,7 @@ section[id] {
   text-decoration: underline;
 }
 
-/* Subtle Interaction Hints */
-.hv-hint {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.875rem;
-  z-index: 3;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(5, 12, 20, 0.72);
-  border: 1px solid var(--hv-border);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-family: var(--hv-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  color: var(--hv-muted);
-  pointer-events: none;
-  max-width: calc(100% - 5.5rem);
-}
-
-.hv-hint--touch {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .hv-hint--desktop { display: none; }
-  .hv-hint--touch { display: inline; }
-}
-
+/* Wheel Scroll Safety Hint */
 .hv-wheel-hint {
   position: absolute;
   top: 50%;
@@ -1293,22 +1265,36 @@ section[id] {
   text-align: right;
 }
 
-.hv-ctrl-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.45rem;
+.hv-presets-group {
   margin-top: 0.95rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hv-border);
 }
 
-.hv-ctrl-btn {
-  min-height: 2.25rem;
-  padding: 0.4rem 0.5rem;
+.hv-presets__label {
+  font-family: var(--hv-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hv-muted);
+  margin-bottom: 0.5rem;
+}
+
+.hv-presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+
+.hv-preset-btn {
+  min-height: 2.2rem;
+  padding: 0.35rem 0.5rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--hv-border);
   background: rgba(0, 200, 255, 0.06);
-  color: var(--hv-cyan);
+  color: var(--hv-text);
   font-family: var(--hv-mono);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1316,14 +1302,14 @@ section[id] {
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.hv-ctrl-btn:hover {
+.hv-preset-btn:hover {
   background: rgba(0, 200, 255, 0.16);
   border-color: var(--hv-border-strong);
   color: #ffffff;
 }
 
-.hv-ctrl-btn.is-active {
-  background: rgba(0, 200, 255, 0.28);
+.hv-preset-btn.is-active {
+  background: rgba(0, 200, 255, 0.24);
   border-color: var(--hv-cyan);
   color: #ffffff;
 }
@@ -1429,8 +1415,8 @@ section[id] {
     display: none;
   }
 
-  .hv-ctrl-buttons {
-    grid-template-columns: 1fr;
+  .hv-preset-btn {
+    min-height: 2.5rem;
   }
 
   .hv-zoom-btn {
@@ -1440,9 +1426,9 @@ section[id] {
 
   .hv-toast {
     bottom: auto;
-    top: 2.85rem;
+    top: 0.75rem;
     left: 0.75rem;
-    max-width: calc(100% - 1.5rem);
+    max-width: calc(100% - 5.5rem);
   }
 
   .hull-showcase__caption {

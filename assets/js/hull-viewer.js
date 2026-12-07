@@ -46,21 +46,31 @@
     Clean: '0%',
   };
 
-  // Hull zone dataset with optional camera focus angles for quick inspection
+  // Hull zone dataset with camera focus angles & 3D anchor coordinates
   var ZONES = [
-    { id: 'flat_bottom', name: 'Flat Bottom', thickness: 38, density: 0.81, region: 'keel', focus: { theta: 0.35, phi: 1.48, radius: 24 } },
-    { id: 'stbd_bilge', name: 'Stbd Bilge Keel', thickness: 29, density: 0.72, region: 'bilge_s', focus: { theta: 0.15, phi: 1.15, radius: 26 } },
-    { id: 'port_bilge', name: 'Port Bilge Keel', thickness: 31, density: 0.69, region: 'bilge_p', focus: { theta: Math.PI - 0.15, phi: 1.15, radius: 26 } },
-    { id: 'bow_bulb', name: 'Bow Bulb', thickness: 42, density: 0.88, region: 'bow', focus: { theta: -1.15, phi: 1.12, radius: 24 } },
-    { id: 'stern_bottom', name: 'Stern Underwater', thickness: 35, density: 0.76, region: 'stern', focus: { theta: 1.15, phi: 1.18, radius: 24 } },
-    { id: 'propeller', name: 'Propeller', thickness: 22, density: 0.90, region: 'prop', focus: { theta: -1.35, phi: 1.25, radius: 20 } },
-    { id: 'rudder', name: 'Rudder', thickness: 19, density: 0.61, region: 'rudder', focus: { theta: -1.45, phi: 1.15, radius: 21 } },
-    { id: 'port_seachest', name: 'Port Sea Chest', thickness: 48, density: 0.97, region: 'sc_p', focus: { theta: 0.08, phi: 1.12, radius: 20 } },
-    { id: 'stbd_seachest', name: 'Stbd Sea Chest', thickness: 44, density: 0.94, region: 'sc_s', focus: { theta: Math.PI - 0.08, phi: 1.12, radius: 20 } },
-    { id: 'boot_top', name: 'Boot Top Band', thickness: 8, density: 0.45, region: 'waterline', focus: { theta: 0.45, phi: 0.85, radius: 28 } },
-    { id: 'bow_top', name: 'Bow Topsides', thickness: 3, density: 0.12, region: 'above', focus: { theta: -0.95, phi: 0.65, radius: 28 } },
-    { id: 'mid_top', name: 'Midship Topsides', thickness: 2, density: 0.08, region: 'above', focus: { theta: 0.35, phi: 0.6, radius: 30 } },
+    { id: 'flat_bottom', name: 'Flat Bottom', thickness: 38, density: 0.81, region: 'keel', focus: { theta: 0.32, phi: 2.05, radius: 24 }, anchor: [0, -1.65, 0] },
+    { id: 'stbd_bilge', name: 'Stbd Bilge Keel', thickness: 29, density: 0.72, region: 'bilge_s', focus: { theta: 0.18, phi: 1.65, radius: 24 }, anchor: [-1.5, -1.05, 3.35] },
+    { id: 'port_bilge', name: 'Port Bilge Keel', thickness: 31, density: 0.69, region: 'bilge_p', focus: { theta: Math.PI - 0.18, phi: 1.65, radius: 24 }, anchor: [-1.5, -1.05, -3.35] },
+    { id: 'bow_bulb', name: 'Bow Bulb', thickness: 42, density: 0.88, region: 'bow', focus: { theta: -1.12, phi: 1.62, radius: 22 }, anchor: [-10.0, -0.95, 0.35] },
+    { id: 'stern_bottom', name: 'Stern Underwater', thickness: 35, density: 0.76, region: 'stern', focus: { theta: 1.18, phi: 1.65, radius: 24 }, anchor: [9.6, -0.95, 0.7] },
+    { id: 'propeller', name: 'Propeller', thickness: 22, density: 0.90, region: 'prop', focus: { theta: -1.32, phi: 1.68, radius: 19 }, anchor: [-10.75, -0.84, 0] },
+    { id: 'rudder', name: 'Rudder', thickness: 19, density: 0.61, region: 'rudder', focus: { theta: -1.42, phi: 1.52, radius: 20 }, anchor: [-10.9, -0.48, 0] },
+    { id: 'port_seachest', name: 'Port Sea Chest', thickness: 48, density: 0.97, region: 'sc_p', focus: { theta: 0.08, phi: 1.56, radius: 19 }, anchor: [0.5, -0.75, 3.58] },
+    { id: 'stbd_seachest', name: 'Stbd Sea Chest', thickness: 44, density: 0.94, region: 'sc_s', focus: { theta: Math.PI - 0.08, phi: 1.56, radius: 19 }, anchor: [0.5, -0.75, -3.58] },
+    { id: 'boot_top', name: 'Boot Top Band', thickness: 8, density: 0.45, region: 'waterline', focus: { theta: 0.42, phi: 1.18, radius: 26 }, anchor: [-1.2, -0.25, 3.55] },
+    { id: 'bow_top', name: 'Bow Topsides', thickness: 3, density: 0.12, region: 'above', focus: { theta: -0.95, phi: 0.72, radius: 26 }, anchor: [-8.2, 0.65, 2.5] },
+    { id: 'mid_top', name: 'Midship Topsides', thickness: 2, density: 0.08, region: 'above', focus: { theta: 0.35, phi: 0.68, radius: 28 }, anchor: [0, 0.75, 3.55] },
   ];
+
+  var VIEW_PRESETS = {
+    overview: { theta: 0.38, phi: 0.62, radius: 33 },
+    under: { theta: 0.28, phi: 2.02, radius: 26 },
+    bow: { theta: -1.12, phi: 1.5, radius: 22 },
+    stern: { theta: 1.18, phi: 1.32, radius: 25 },
+  };
+
+  var PHI_MIN = 0.08;
+  var PHI_MAX = 2.32;
 
   ZONES.forEach(function (z) {
     z.cls = classify(z.thickness, z.density);
@@ -110,12 +120,10 @@
     var draftVal = root.querySelector('[data-val="draft"]');
     var opacityInput = root.querySelector('[data-ctrl="opacity"]');
     var opacityVal = root.querySelector('[data-val="opacity"]');
-    var rotInput = root.querySelector('[data-ctrl="rotspeed"]');
-    var rotVal = root.querySelector('[data-val="rotspeed"]');
 
     var btnXray = root.querySelectorAll('[data-action="xray"]');
     var btnCross = root.querySelectorAll('[data-action="cross"]');
-    var btnReset = root.querySelectorAll('[data-action="reset"]');
+    var presetBtns = root.querySelectorAll('[data-view-preset]');
     var btnFullscreen = root.querySelector('[data-action="fullscreen"]');
     var btnZoomIn = root.querySelector('[data-action="zoom-in"]');
     var btnZoomOut = root.querySelector('[data-action="zoom-out"]');
@@ -233,12 +241,6 @@
 
     // Initialize inspector with flagship critical zone immediately (no blank state)
     renderZoneInspector(findZone('bow_bulb'), false);
-
-    // Apply reduced motion default to auto-rotate slider
-    if (prefersReducedMotion && rotInput && rotVal) {
-      rotInput.value = '0';
-      rotVal.textContent = '0%';
-    }
 
     // Fullscreen toggle (Native API + CSS Fullscreen Fallback for iOS Safari)
     var isCssFullscreen = false;
@@ -681,8 +683,66 @@
       grid.position.y = -D * 0.55 - 3;
       scene.add(grid);
 
+      // 3D Pulsing Target Beacon for Selected Zone
+      var zoneMarker = new THREE.Group();
+      var markerCoreMat = new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        transparent: true,
+        opacity: 0.95,
+        depthTest: false,
+      });
+      var markerCore = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), markerCoreMat);
+      markerCore.renderOrder = 21;
+      zoneMarker.add(markerCore);
+
+      var markerRingMat = new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthTest: false,
+      });
+      var markerRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.52, 32), markerRingMat);
+      markerRing.renderOrder = 20;
+      zoneMarker.add(markerRing);
+
+      var markerHaloMat = new THREE.MeshBasicMaterial({
+        color: 0xff2222,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+        depthTest: false,
+      });
+      var markerHalo = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.66, 32), markerHaloMat);
+      markerHalo.renderOrder = 19;
+      zoneMarker.add(markerHalo);
+
+      var markerBasePos = new THREE.Vector3(-10.0, -0.95, 0.35);
+      zoneMarker.position.copy(markerBasePos);
+      scene.add(zoneMarker);
+
+      function updateZoneMarker(zone, hitPoint) {
+        if (!zone) return;
+        var col = CLASS_COLOR[zone.cls] || new THREE.Color(0x00c8ff);
+        markerCoreMat.color.copy(col);
+        markerRingMat.color.copy(col);
+        markerHaloMat.color.copy(col);
+
+        if (hitPoint) {
+          markerBasePos.set(hitPoint.x, hitPoint.y - vessel.position.y, hitPoint.z);
+        } else if (zone.anchor) {
+          var ay = zone.anchor[1];
+          if (zone.id === 'boot_top') {
+            ay = (D * 0.45 - draftFraction * D) - 0.12;
+          }
+          markerBasePos.set(zone.anchor[0], ay, zone.anchor[2]);
+        }
+        zoneMarker.position.set(markerBasePos.x, markerBasePos.y + vessel.position.y, markerBasePos.z);
+        zoneMarker.visible = true;
+      }
+
       // Camera Orbit + Smooth Lerp
-      var DEFAULT_VIEW = { theta: 0.38, phi: 0.62, radius: 33 };
+      var DEFAULT_VIEW = VIEW_PRESETS.overview;
       var theta = DEFAULT_VIEW.theta;
       var phi = DEFAULT_VIEW.phi;
       var radius = DEFAULT_VIEW.radius;
@@ -692,6 +752,22 @@
       var isLerping = false;
       var lookTarget = new THREE.Vector3(0, -0.8, 0);
 
+      function updateWaterVisibility() {
+        var camY = camera.position.y;
+        var waterY = waterMesh.position.y;
+        if (camY <= waterY - 0.8) {
+          waterMat.opacity = 0.1;
+          waterMat.depthWrite = false;
+        } else if (camY >= waterY + 1.8) {
+          waterMat.opacity = 0.7;
+          waterMat.depthWrite = true;
+        } else {
+          var fadeT = (camY - (waterY - 0.8)) / 2.6;
+          waterMat.opacity = 0.1 + fadeT * 0.6;
+          waterMat.depthWrite = fadeT > 0.5;
+        }
+      }
+
       function applyCamera() {
         camera.position.set(
           lookTarget.x + radius * Math.sin(phi) * Math.sin(theta),
@@ -699,13 +775,24 @@
           lookTarget.z + radius * Math.sin(phi) * Math.cos(theta)
         );
         camera.lookAt(lookTarget);
+        updateWaterVisibility();
       }
 
       function animateToView(t, p, r) {
         targetTheta = t;
-        targetPhi = Math.max(0.1, Math.min(1.55, p));
+        targetPhi = Math.max(PHI_MIN, Math.min(PHI_MAX, p));
         targetRadius = Math.max(10, Math.min(62, r));
         isLerping = true;
+      }
+
+      function setActivePresetUI(presetName) {
+        presetBtns.forEach(function (btn) {
+          var active = presetName && btn.getAttribute('data-view-preset') === presetName;
+          btn.classList.toggle('is-active', Boolean(active));
+          btn.setAttribute('aria-pressed', String(Boolean(active)));
+        });
+        crossSection = presetName === 'under';
+        syncCrossUI();
       }
 
       // Container-aware Resize
@@ -725,6 +812,7 @@
       }
 
       buildVessel();
+      updateZoneMarker(findZone(activeZoneId), null);
       applyCamera();
       resizeRenderer();
 
@@ -779,13 +867,20 @@
           if (Math.abs(lon - 0.52) < 0.04 && relDepth > 0.3 && relDepth < 0.55) zone = findZone('stbd_seachest');
         }
 
-        return zone;
+        return { zone: zone, point: pt };
       }
 
-      // Pointer / Mouse interaction
+      // Pointer / Mouse interaction (supports dragging smoothly outside canvas bounds)
       var isDragging = false;
       var prevX = 0, prevY = 0;
       var downX = 0, downY = 0;
+
+      function stopDragging() {
+        if (!isDragging) return;
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+        document.body.style.userSelect = '';
+      }
 
       canvas.addEventListener('mousedown', function (e) {
         if (e.button !== 0) return;
@@ -794,31 +889,40 @@
         prevX = downX = e.clientX;
         prevY = downY = e.clientY;
         canvas.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
       });
 
       window.addEventListener('mouseup', function (e) {
         if (!isDragging) return;
-        isDragging = false;
-        canvas.style.cursor = 'grab';
+        stopDragging();
         var dist = Math.hypot(e.clientX - downX, e.clientY - downY);
         if (dist < 6) {
-          var zone = pickZoneAtClientPos(e.clientX, e.clientY);
-          if (zone) renderZoneInspector(zone, true);
+          var hit = pickZoneAtClientPos(e.clientX, e.clientY);
+          if (hit && hit.zone) {
+            renderZoneInspector(hit.zone, true);
+            updateZoneMarker(hit.zone, hit.point);
+          }
         }
       });
 
-      canvas.addEventListener('mousemove', function (e) {
-        if (isDragging) {
-          theta -= (e.clientX - prevX) * 0.007;
-          phi = Math.max(0.08, Math.min(1.55, phi + (e.clientY - prevY) * 0.007));
-          prevX = e.clientX;
-          prevY = e.clientY;
-          applyCamera();
-          if (tooltip) tooltip.style.display = 'none';
-          return;
-        }
+      window.addEventListener('blur', stopDragging);
 
-        var zone = pickZoneAtClientPos(e.clientX, e.clientY);
+      window.addEventListener('mousemove', function (e) {
+        if (!isDragging) return;
+        theta -= (e.clientX - prevX) * 0.007;
+        phi = Math.max(PHI_MIN, Math.min(PHI_MAX, phi - (e.clientY - prevY) * 0.007));
+        prevX = e.clientX;
+        prevY = e.clientY;
+        setActivePresetUI(null);
+        applyCamera();
+        if (tooltip) tooltip.style.display = 'none';
+      });
+
+      canvas.addEventListener('mousemove', function (e) {
+        if (isDragging) return;
+
+        var hit = pickZoneAtClientPos(e.clientX, e.clientY);
+        var zone = hit ? hit.zone : null;
         if (zone) {
           var rect = stage.getBoundingClientRect();
           if (tooltip) {
@@ -834,6 +938,7 @@
             tooltip.style.display = 'flex';
           }
           renderZoneInspector(zone, false);
+          updateZoneMarker(zone, hit.point);
           canvas.style.cursor = 'crosshair';
         } else {
           if (tooltip) tooltip.style.display = 'none';
@@ -895,8 +1000,9 @@
             touchMoved = true;
           }
           theta -= dx * 0.008;
-          phi = Math.max(0.08, Math.min(1.55, phi + dy * 0.008));
+          phi = Math.max(PHI_MIN, Math.min(PHI_MAX, phi - dy * 0.008));
           prevTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          setActivePresetUI(null);
           applyCamera();
           e.preventDefault();
         } else if (e.touches.length === 2 && prevPinchDist !== null) {
@@ -916,9 +1022,10 @@
         if (!touchInteractive && !isFullscreenActive()) return;
         if (!touchMoved && touchStartPos && e.changedTouches.length === 1) {
           var t = e.changedTouches[0];
-          var zone = pickZoneAtClientPos(t.clientX, t.clientY);
-          if (zone) {
-            renderZoneInspector(zone, true);
+          var hit = pickZoneAtClientPos(t.clientX, t.clientY);
+          if (hit && hit.zone) {
+            renderZoneInspector(hit.zone, true);
+            updateZoneMarker(hit.zone, hit.point);
           }
         }
         if (e.touches.length < 2) prevPinchDist = null;
@@ -931,13 +1038,12 @@
       // Keyboard navigation when canvas is focused
       canvas.addEventListener('keydown', function (e) {
         var handled = true;
-        if (e.key === 'ArrowLeft') { isLerping = false; theta -= 0.12; }
-        else if (e.key === 'ArrowRight') { isLerping = false; theta += 0.12; }
-        else if (e.key === 'ArrowUp') { isLerping = false; phi = Math.max(0.1, phi - 0.08); }
-        else if (e.key === 'ArrowDown') { isLerping = false; phi = Math.min(1.55, phi + 0.08); }
+        if (e.key === 'ArrowLeft') { isLerping = false; theta -= 0.12; setActivePresetUI(null); }
+        else if (e.key === 'ArrowRight') { isLerping = false; theta += 0.12; setActivePresetUI(null); }
+        else if (e.key === 'ArrowUp') { isLerping = false; phi = Math.max(PHI_MIN, phi - 0.08); setActivePresetUI(null); }
+        else if (e.key === 'ArrowDown') { isLerping = false; phi = Math.min(PHI_MAX, phi + 0.08); setActivePresetUI(null); }
         else if (e.key === '+' || e.key === '=') { isLerping = false; radius = Math.max(10, radius - 2.5); }
         else if (e.key === '-' || e.key === '_') { isLerping = false; radius = Math.min(65, radius + 2.5); }
-        else if (e.key === 'r' || e.key === 'R') { resetView(); }
         else { handled = false; }
 
         if (handled) {
@@ -961,11 +1067,12 @@
         });
       }
 
-      function resetView() {
-        crossSection = false;
-        syncCrossUI();
-        var defaultR = stage.clientWidth < 540 ? 40 : DEFAULT_VIEW.radius;
-        animateToView(DEFAULT_VIEW.theta, DEFAULT_VIEW.phi, defaultR);
+      function applyPreset(presetName) {
+        var preset = VIEW_PRESETS[presetName];
+        if (!preset) return;
+        setActivePresetUI(presetName);
+        var r = stage.clientWidth < 540 ? preset.radius + 7 : preset.radius;
+        animateToView(preset.theta, preset.phi, r);
       }
 
       if (draftInput) {
@@ -973,6 +1080,9 @@
           draftFraction = parseInt(this.value, 10) / 100;
           if (draftVal) draftVal.textContent = this.value + '%';
           buildVessel();
+          if (activeZoneId === 'boot_top') {
+            updateZoneMarker(findZone('boot_top'), null);
+          }
         });
       }
 
@@ -987,12 +1097,6 @@
             hullMesh.material.transparent = hullOpacity < 1.0;
             hullMesh.material.opacity = hullOpacity;
           }
-        });
-      }
-
-      if (rotInput) {
-        rotInput.addEventListener('input', function () {
-          if (rotVal) rotVal.textContent = this.value + '%';
         });
       }
 
@@ -1012,18 +1116,15 @@
 
       btnCross.forEach(function (btn) {
         btn.addEventListener('click', function () {
-          crossSection = !crossSection;
-          syncCrossUI();
-          if (crossSection) {
-            animateToView(0.0, 1.46, stage.clientWidth < 540 ? 28 : 22);
-          } else {
-            resetView();
-          }
+          applyPreset(crossSection ? 'overview' : 'under');
         });
       });
 
-      btnReset.forEach(function (btn) {
-        btn.addEventListener('click', resetView);
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var presetName = btn.getAttribute('data-view-preset');
+          applyPreset(presetName);
+        });
       });
 
       if (btnZoomIn) {
@@ -1038,13 +1139,15 @@
         });
       }
 
-      // Quick-select zone chips smoothly orbit camera to showcase that zone!
+      // Quick-select zone chips smoothly orbit camera & place 3D target beacon!
       zoneChips.forEach(function (chip) {
         chip.addEventListener('click', function () {
           var id = chip.getAttribute('data-zone-select');
           var zone = findZone(id);
           if (!zone) return;
+          setActivePresetUI(null);
           renderZoneInspector(zone, true);
+          updateZoneMarker(zone, null);
           if (zone.focus) {
             var r = stage.clientWidth < 540 ? zone.focus.radius + 7 : zone.focus.radius;
             animateToView(zone.focus.theta, zone.focus.phi, r);
@@ -1105,13 +1208,6 @@
             isLerping = false;
             applyCamera();
           }
-        } else if (!isDragging) {
-          var rotSpeedVal = rotInput ? parseInt(rotInput.value, 10) : 20;
-          var rotSpeed = (rotSpeedVal / 100) * 0.004;
-          if (rotSpeed > 0) {
-            theta += rotSpeed;
-            applyCamera();
-          }
         }
 
         if (!prefersReducedMotion) {
@@ -1127,6 +1223,21 @@
           }
           wPos.needsUpdate = true;
           vessel.position.y = Math.sin(time * 0.38) * 0.05;
+        }
+
+        // Keep 3D target beacon synced with vessel bobbing & facing the camera
+        if (zoneMarker.visible) {
+          zoneMarker.position.set(markerBasePos.x, markerBasePos.y + vessel.position.y, markerBasePos.z);
+          markerRing.lookAt(camera.position);
+          markerHalo.lookAt(camera.position);
+          if (!prefersReducedMotion) {
+            var pulse = 1 + Math.sin(time * 3.8) * 0.14;
+            markerRing.scale.set(pulse, pulse, 1);
+            var haloCycle = (time * 0.75) % 1;
+            var haloScale = 0.85 + haloCycle * 0.85;
+            markerHalo.scale.set(haloScale, haloScale, 1);
+            markerHaloMat.opacity = (1 - haloCycle) * 0.55;
+          }
         }
 
         renderer.render(scene, camera);
