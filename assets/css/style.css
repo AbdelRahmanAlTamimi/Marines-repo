@@ -162,6 +162,9 @@ h3 { font-size: 1.25rem; }
    -------------------------------------------------------------------------- */
 .container {
   width: 100%;
+  /* Cap the layout width so content (and images) shrink with browser zoom-out
+     instead of stretching to fill the wider CSS viewport */
+  max-width: 90rem;
   margin-inline: auto;
   padding-inline: var(--container-px);
 }
