@@ -5,6 +5,7 @@
    2. Scroll-triggered animations (IntersectionObserver)
    3. Active navigation highlighting
    4. Animated stat counters
+   5. Case-study anchor: land with the 3D viewer fully in view
    ========================================================================== */
 
 (function () {
@@ -157,5 +158,59 @@
 
     window.addEventListener('scroll', updateNavShadow, { passive: true });
     updateNavShadow();
+  }
+
+  /* -----------------------------------------------------------------------
+     5. CASE-STUDY ANCHOR
+     The #case-study section starts with a heading and intro, so a plain
+     fragment jump leaves the 3D viewer partly below the fold. Scroll so the
+     viewer sits just under the sticky nav instead (the intro scrolls above).
+     ----------------------------------------------------------------------- */
+  var caseStudyViewer = document.querySelector('#case-study .hull-viewer');
+
+  function scrollToCaseStudyViewer(instant) {
+    if (!caseStudyViewer) return false;
+    var navInner = document.querySelector('.nav__inner');
+    var navH = navInner ? navInner.offsetHeight : 0;
+    // offsetTop chain ignores transforms, so the reveal animation can't skew it
+    var top = 0;
+    var el = caseStudyViewer;
+    while (el) {
+      top += el.offsetTop;
+      el = el.offsetParent;
+    }
+    // Centre the viewer in the space left below the nav when there is slack
+    var slack = Math.max(0, window.innerHeight - navH - caseStudyViewer.offsetHeight);
+    var y = Math.max(0, top - navH - slack / 2);
+    if (instant) {
+      // Bypass the global smooth scroll-behavior so the browser's own
+      // fragment scroll can't interrupt an in-flight animation
+      var root = document.documentElement;
+      var prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      root.style.scrollBehavior = prev;
+    } else {
+      window.scrollTo(0, y);
+    }
+    return true;
+  }
+
+  document.querySelectorAll('a[href="#case-study"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      if (scrollToCaseStudyViewer()) {
+        e.preventDefault();
+        if (window.history && history.pushState) history.pushState(null, '', '#case-study');
+      }
+    });
+  });
+
+  if (window.location.hash === '#case-study') {
+    // Wait for images/fonts above the section so the measured offset is final
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        scrollToCaseStudyViewer(true);
+      }, 0);
+    });
   }
 })();

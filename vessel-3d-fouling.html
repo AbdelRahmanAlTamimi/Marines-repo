@@ -17,8 +17,9 @@
     overflow-x: hidden;
   }
   .standalone-shell {
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100svh;
+    min-height: 560px;
     display: flex;
     flex-direction: column;
     padding: 0.75rem;
@@ -59,19 +60,19 @@
     font-size: 1rem;
   }
   .standalone-shell .hull-showcase {
+    /* width: 100% stops margin-inline:auto from shrinking the inline-size container to 0 */
+    width: 100%;
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
   }
+  /* No sticky site nav here: the viewer simply fills the shell */
   .standalone-shell .hull-viewer {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .standalone-shell .hv-stage {
-    flex: 1;
-    min-height: clamp(320px, 54dvh, 640px);
-    aspect-ratio: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
   }
   .standalone-shell .hull-showcase__caption {
     color: #94a3b8;

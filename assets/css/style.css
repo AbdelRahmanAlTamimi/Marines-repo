@@ -7,6 +7,9 @@
    1. DESIGN TOKENS (CSS Custom Properties)
    -------------------------------------------------------------------------- */
 :root {
+  /* Layout */
+  --nav-h: 4rem;
+
   /* Colors — derived from the original oklch palette */
   --color-bg: #ffffff;
   --color-fg: #1e293b;
@@ -240,7 +243,7 @@ section[id] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 4rem;
+  height: var(--nav-h);
 }
 
 .nav__brand {
@@ -596,6 +599,10 @@ section[id] {
   margin-top: var(--space-xs);
 }
 
+#case-study {
+  scroll-margin-top: var(--nav-h);
+}
+
 .hull-showcase {
   max-width: 1200px;
   margin-inline: auto;
@@ -625,6 +632,14 @@ section[id] {
   border: 1px solid rgba(15, 23, 42, 0.16);
   box-shadow: var(--shadow-2xl), 0 0 0 1px rgba(0, 200, 255, 0.08) inset;
   overflow: hidden;
+
+  /* Height is driven by the available viewport height, not by width */
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--nav-h) - 2rem);
+  height: calc(100svh - var(--nav-h) - 2rem);
+  min-height: 520px;
+  max-height: 820px;
 }
 
 .hv-icon {
@@ -648,6 +663,7 @@ section[id] {
   padding: 0.875rem 1.125rem;
   background: var(--hv-surface);
   border-bottom: 1px solid var(--hv-border);
+  flex: 0 0 auto;
 }
 
 .hv-header__meta {
@@ -755,9 +771,9 @@ section[id] {
 .hv-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 330px;
-  max-height: 580px;
+  /* Fills whatever height is left after the header, tabs and dock */
+  flex: 1 1 0;
+  min-height: 0;
   background: radial-gradient(circle at 50% 35%, #0c1f35 0%, #05080f 75%);
   overflow: hidden;
   touch-action: pan-y;
@@ -1024,6 +1040,7 @@ section[id] {
   background: var(--hv-surface);
   border-top: 1px solid var(--hv-border);
   border-bottom: 1px solid var(--hv-border);
+  flex: 0 0 auto;
 }
 
 .hv-tab {
@@ -1056,6 +1073,12 @@ section[id] {
 /* Unified Telemetry & Control Dock */
 .hv-dock {
   background: var(--hv-surface);
+  /* One active panel below the stage; scrolls internally and shrinks
+     before the stage does when height is tight */
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 200px;
+  overflow-y: auto;
 }
 
 .hv-panel {
@@ -1390,28 +1413,58 @@ section[id] {
 
 /* Container-Driven Responsive Adaptations */
 @container hull-showcase (max-width: 640px) {
-  .hv-stage {
-    aspect-ratio: 4 / 3;
-    min-height: 300px;
-    max-height: 430px;
+  .hull-viewer {
+    height: calc(100vh - var(--nav-h) - 1rem);
+    height: calc(100svh - var(--nav-h) - 1rem);
+    min-height: 480px;
   }
 
+  .hv-stage {
+    min-height: 260px;
+  }
+
+  .hv-dock {
+    max-height: 38vh;
+    max-height: 38svh;
+  }
+
+  /* Single-row header: short title, icon-only actions */
   .hv-header {
-    padding: 0.75rem 0.875rem;
+    flex-wrap: nowrap;
+    padding: 0.625rem 0.875rem;
+  }
+
+  .hv-header__meta {
+    flex: 1 1 auto;
+  }
+
+  .hv-header__meta > div {
+    min-width: 0;
+  }
+
+  .hv-header__title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hv-header__sub {
+    display: none;
   }
 
   .hv-header__actions {
-    width: 100%;
-    justify-content: space-between;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
   }
 
   .hv-action-btn {
-    flex: 1;
-    padding: 0.4rem 0.5rem;
+    padding: 0.4rem 0.6rem;
+    min-width: 2.5rem;
     min-height: 2.5rem;
   }
 
-  .hv-action-btn__hide-xs {
+  .hv-action-btn__hide-xs,
+  .hv-action-btn[data-action="xray"] > span {
     display: none;
   }
 
@@ -1438,24 +1491,41 @@ section[id] {
   }
 }
 
-@container hull-showcase (min-width: 860px) {
+/* Wide containers: stage on the left, dock as a vertical sidebar */
+@container hull-showcase (min-width: 960px) {
+  .hull-viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .hv-header {
+    grid-column: 1 / -1;
+  }
+
   .hv-tabs {
     display: none;
   }
 
+  .hv-stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
   .hv-dock {
-    display: grid;
-    grid-template-columns: 1.3fr 1fr 1fr;
-    border-top: 1px solid var(--hv-border);
+    grid-column: 2;
+    grid-row: 2;
+    max-height: none;
+    border-left: 1px solid var(--hv-border);
   }
 
   .hv-panel {
     display: block;
-    padding: 1.125rem 1.25rem;
+    padding: 1rem 1.125rem;
   }
 
   .hv-panel + .hv-panel {
-    border-left: 1px solid var(--hv-border);
+    border-top: 1px solid var(--hv-border);
   }
 }
 
@@ -1473,24 +1543,10 @@ html.hull-fs-lock body {
   width: 100dvw;
   height: 100vh;
   height: 100dvh;
-  border-radius: 0;
-  border: none;
-  display: flex;
-  flex-direction: column;
-}
-
-.hull-viewer.is-fullscreen .hv-stage {
-  flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-  aspect-ratio: auto;
-}
-
-.hull-viewer.is-fullscreen .hv-dock {
-  flex-shrink: 0;
-  max-height: 36vh;
-  max-height: 36dvh;
-  overflow-y: auto;
+  border-radius: 0;
+  border: none;
 }
 
 /* --------------------------------------------------------------------------
