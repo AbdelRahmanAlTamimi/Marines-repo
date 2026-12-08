@@ -210,15 +210,29 @@ section[id] {
   .grid--5 { grid-template-columns: repeat(2, 1fr); }
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* Odd item out: span the full row instead of leaving a gap */
+  .grid--5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
 @media (min-width: 1024px) {
   :root { --container-px: 2rem; }
   .grid--3 { grid-template-columns: repeat(3, 1fr); }
   .grid--4 { grid-template-columns: repeat(4, 1fr); }
-  .grid--5 { grid-template-columns: repeat(5, 1fr); }
+  /* Five columns are too narrow on laptops: lay out 3 + 2 on a 6-track grid */
+  .grid--5 { grid-template-columns: repeat(6, 1fr); }
+  .grid--5 > * { grid-column: span 2; }
+  .grid--5 > :nth-child(n + 4) { grid-column: span 3; }
 }
 
 @media (min-width: 1280px) {
   :root { --container-px: 2.5rem; }
+}
+
+@media (min-width: 1440px) {
+  .grid--5 { grid-template-columns: repeat(5, 1fr); }
+  .grid--5 > *,
+  .grid--5 > :nth-child(n + 4) { grid-column: auto; }
 }
 
 /* --------------------------------------------------------------------------
