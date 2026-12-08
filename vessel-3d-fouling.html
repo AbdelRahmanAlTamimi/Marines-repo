@@ -120,14 +120,6 @@
               </svg>
               <span>X-Ray</span>
             </button>
-            <button type="button" class="hv-action-btn" data-action="cross" aria-pressed="false" title="Toggle Cross-Section View">
-              <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v18" />
-                <path d="M3 12h18" />
-                <rect x="4" y="4" width="16" height="16" rx="2" />
-              </svg>
-              <span>Under Hull</span>
-            </button>
             <button type="button" class="hv-action-btn hv-action-btn--accent" data-action="fullscreen" aria-pressed="false" aria-label="View in fullscreen" title="Toggle Fullscreen">
               <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3" />
@@ -163,7 +155,7 @@
               </svg>
             </button>
           </div>
-          <div class="hv-tooltip" data-hull-tooltip role="status" aria-live="polite"></div>
+          <div class="hv-tooltip" data-hull-tooltip aria-hidden="true"></div>
           <div class="hv-toast" data-hull-toast role="status" aria-live="polite"></div>
         </div>
 
@@ -175,13 +167,29 @@
 
         <div class="hv-dock">
           <div class="hv-panel is-active" data-dock-panel="inspector" role="tabpanel" aria-label="Zone Inspector">
-            <div class="hv-panel__head">
+            <div class="hv-panel__head hv-panel__head--inspector">
               <h3>Zone Inspector</h3>
-              <span class="hv-panel__note">Select or hover hull</span>
+              <span class="hv-panel__note" data-zone-note>Select or hover hull</span>
+              <div class="hv-pin" data-pin-status hidden>
+                <span class="hv-pin__label">
+                  <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 17v5" />
+                    <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
+                  </svg>
+                  Pinned
+                </span>
+                <span class="hv-pin__hint">Esc to release</span>
+                <button type="button" class="hv-pin__release" data-action="release-pin" aria-label="Release pinned zone" title="Release pinned zone">
+                  <svg class="hv-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div data-zone-content></div>
             <div class="hv-zone-chips" role="group" aria-label="Quick inspect hull zones">
-              <button type="button" class="hv-chip is-active" data-zone-select="bow_bulb" aria-pressed="true">Bow Bulb</button>
+              <button type="button" class="hv-chip" data-zone-select="bow_bulb" aria-pressed="false">Bow Bulb</button>
               <button type="button" class="hv-chip" data-zone-select="flat_bottom" aria-pressed="false">Flat Bottom</button>
               <button type="button" class="hv-chip" data-zone-select="port_seachest" aria-pressed="false">Sea Chest</button>
               <button type="button" class="hv-chip" data-zone-select="propeller" aria-pressed="false">Propeller</button>
@@ -199,12 +207,12 @@
               <div class="hv-slider-row">
                 <label for="hv-draft">Draft Level</label>
                 <input type="range" id="hv-draft" data-ctrl="draft" min="20" max="80" value="50">
-                <span class="hv-slider-val" data-val="draft">50%</span>
+                <span class="hv-slider-val"><input type="number" class="hv-num" data-num="draft" min="20" max="80" step="1" value="50" inputmode="numeric" aria-label="Draft level in percent"><span class="hv-num__unit" aria-hidden="true">%</span></span>
               </div>
               <div class="hv-slider-row">
-                <label for="hv-opacity">Hull Opacity</label>
-                <input type="range" id="hv-opacity" data-ctrl="opacity" min="20" max="100" value="100">
-                <span class="hv-slider-val" data-val="opacity">100%</span>
+                <label for="hv-transparency">Hull Transparency</label>
+                <input type="range" id="hv-transparency" data-ctrl="transparency" min="0" max="80" value="0">
+                <span class="hv-slider-val"><input type="number" class="hv-num" data-num="transparency" min="0" max="80" step="1" value="0" inputmode="numeric" aria-label="Hull transparency in percent"><span class="hv-num__unit" aria-hidden="true">%</span></span>
               </div>
             </div>
             <div class="hv-presets-group">

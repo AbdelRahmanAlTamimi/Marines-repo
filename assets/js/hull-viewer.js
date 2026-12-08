@@ -3,7 +3,7 @@
    Modular, container-responsive Three.js component with:
    - Lazy Three.js loading & off-screen render pausing (IntersectionObserver)
    - Desktop orbit/hover + Mobile touch-lock, pinch-to-zoom & tap-to-inspect
-   - Smooth camera focus on hull zones, X-Ray, Cross-Section, Draft & Opacity
+   - Smooth camera focus on hull zones, X-Ray, Draft & Hull Transparency
    - Fullscreen API with iOS Safari full-viewport fallback
    - Reduced-motion support & GPU resource disposal
    ========================================================================== */
@@ -118,12 +118,11 @@
 
     // Controls
     var draftInput = root.querySelector('[data-ctrl="draft"]');
-    var draftVal = root.querySelector('[data-val="draft"]');
-    var opacityInput = root.querySelector('[data-ctrl="opacity"]');
-    var opacityVal = root.querySelector('[data-val="opacity"]');
+    var draftNum = root.querySelector('[data-num="draft"]');
+    var transparencyInput = root.querySelector('[data-ctrl="transparency"]');
+    var transparencyNum = root.querySelector('[data-num="transparency"]');
 
     var btnXray = root.querySelectorAll('[data-action="xray"]');
-    var btnCross = root.querySelectorAll('[data-action="cross"]');
     var presetBtns = root.querySelectorAll('[data-view-preset]');
     var btnFullscreen = root.querySelector('[data-action="fullscreen"]');
     var btnZoomIn = root.querySelector('[data-action="zoom-in"]');
@@ -183,65 +182,93 @@
     }
 
     // Zone inspector renderer
-    var activeZoneId = 'bow_bulb';
+    var zoneNote = root.querySelector('[data-zone-note]');
+    var pinStatus = root.querySelector('[data-pin-status]');
+    var btnReleasePin = root.querySelector('[data-action="release-pin"]');
+    var isHoverDevice = !(window.matchMedia && window.matchMedia('(hover: none)').matches);
     var toastTimer = null;
+    var previewZoneId = null; // zone shown as a transient hover preview (null = empty or pinned)
 
-    function renderZoneInspector(zone, showToast) {
-      if (!zone) return;
-      activeZoneId = zone.id;
+    function syncZoneChips(zoneId) {
+      zoneChips.forEach(function (chip) {
+        var match = zoneId !== null && chip.getAttribute('data-zone-select') === zoneId;
+        chip.classList.toggle('is-active', match);
+        chip.setAttribute('aria-pressed', String(match));
+      });
+    }
+
+    function syncPinHeader(isPinned) {
+      if (pinStatus) pinStatus.hidden = !isPinned;
+      if (zoneNote) zoneNote.hidden = isPinned;
+    }
+
+    // Zone details. opts.preview = transient hover preview (nothing pinned yet)
+    function renderZoneDetails(zone, opts) {
+      if (!zone || !zoneContent) return;
+      var preview = Boolean(opts && opts.preview);
       var hex = CLASS_HEX[zone.cls] || '#00e5a0';
       var densityPct = Math.round(zone.density * 100);
       var speedLoss = SPEED_LOSS[zone.cls] || '0%';
 
-      zoneChips.forEach(function (chip) {
-        var match = chip.getAttribute('data-zone-select') === zone.id;
-        chip.classList.toggle('is-active', match);
-        chip.setAttribute('aria-pressed', String(match));
-      });
-
-      if (zoneContent) {
-        zoneContent.innerHTML =
-          '<div class="hv-inspector__top">' +
-            '<div>' +
-              '<div class="hv-inspector__eyebrow">Selected Hull Zone</div>' +
-              '<div class="hv-inspector__name">' + zone.name + '</div>' +
-            '</div>' +
-            '<span class="hv-sev-badge" style="background:' + hex + '1f;color:' + hex + ';border-color:' + hex + '55;">' + zone.cls + '</span>' +
+      zoneContent.innerHTML =
+        '<div class="hv-inspector__top">' +
+          '<div>' +
+            '<div class="hv-inspector__eyebrow">' + (preview ? 'Hover Preview' : 'Pinned Hull Zone') + '</div>' +
+            '<div class="hv-inspector__name">' + zone.name + '</div>' +
           '</div>' +
-          '<div class="hv-metrics">' +
-            '<div class="hv-metric">' +
-              '<span class="hv-metric__lbl">Thickness</span>' +
-              '<span class="hv-metric__val">' + zone.thickness + ' mm</span>' +
-            '</div>' +
-            '<div class="hv-metric">' +
-              '<span class="hv-metric__lbl">Density</span>' +
-              '<span class="hv-metric__val">' + densityPct + '%</span>' +
-            '</div>' +
-            '<div class="hv-metric">' +
-              '<span class="hv-metric__lbl">Est. Speed Loss</span>' +
-              '<span class="hv-metric__val" style="color:' + hex + ';">' + speedLoss + '</span>' +
-            '</div>' +
+          '<span class="hv-sev-badge" style="background:' + hex + '1f;color:' + hex + ';border-color:' + hex + '55;">' + zone.cls + '</span>' +
+        '</div>' +
+        '<div class="hv-metrics">' +
+          '<div class="hv-metric">' +
+            '<span class="hv-metric__lbl">Thickness</span>' +
+            '<span class="hv-metric__val">' + zone.thickness + ' mm</span>' +
           '</div>' +
-          '<div class="hv-bar-track" role="progressbar" aria-label="Fouling density" aria-valuenow="' + densityPct + '" aria-valuemin="0" aria-valuemax="100">' +
-            '<div class="hv-bar-fill" style="width:' + densityPct + '%;background:' + hex + ';"></div>' +
-          '</div>';
-      }
-
-      if (showToast && toast) {
-        toast.innerHTML =
-          '<span class="hv-toast__dot" style="background:' + hex + ';"></span>' +
-          '<strong>' + zone.name + '</strong>' +
-          '<span>' + zone.thickness + ' mm · ' + densityPct + '% · ' + zone.cls + '</span>';
-        toast.classList.add('is-visible');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          toast.classList.remove('is-visible');
-        }, 3200);
-      }
+          '<div class="hv-metric">' +
+            '<span class="hv-metric__lbl">Density</span>' +
+            '<span class="hv-metric__val">' + densityPct + '%</span>' +
+          '</div>' +
+          '<div class="hv-metric">' +
+            '<span class="hv-metric__lbl">Est. Speed Loss</span>' +
+            '<span class="hv-metric__val" style="color:' + hex + ';">' + speedLoss + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hv-bar-track" role="progressbar" aria-label="Fouling density" aria-valuenow="' + densityPct + '" aria-valuemin="0" aria-valuemax="100">' +
+          '<div class="hv-bar-fill" style="width:' + densityPct + '%;background:' + hex + ';"></div>' +
+        '</div>' +
+        (preview ? '<p class="hv-inspector__hint">Click to pin</p>' : '');
     }
 
-    // Initialize inspector with flagship critical zone immediately (no blank state)
-    renderZoneInspector(findZone('bow_bulb'), false);
+    function renderEmptyInspector() {
+      previewZoneId = null;
+      if (!zoneContent) return;
+      zoneContent.innerHTML =
+        '<p class="hv-inspector__empty">' +
+          (isHoverDevice ? 'Hover to preview · Click a zone to pin it' : 'Tap a zone to inspect it') +
+        '</p>';
+    }
+
+    // One-off announcement through the toast (its aria-live region)
+    function announce(html) {
+      if (!toast) return;
+      toast.innerHTML = html;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.remove('is-visible');
+      }, 3200);
+    }
+
+    function zoneSummaryHtml(zone) {
+      var hex = CLASS_HEX[zone.cls] || '#00e5a0';
+      return '<span class="hv-toast__dot" style="background:' + hex + ';"></span>' +
+        '<strong>' + zone.name + '</strong>' +
+        '<span>' + zone.thickness + ' mm · ' + Math.round(zone.density * 100) + '% · ' + zone.cls + '</span>';
+    }
+
+    // Empty state until the user pins a zone
+    renderEmptyInspector();
+    syncZoneChips(null);
+    syncPinHeader(false);
 
     // Fullscreen toggle (Native API + CSS Fullscreen Fallback for iOS Safari)
     var isCssFullscreen = false;
@@ -370,7 +397,9 @@
       var draftFraction = 0.50;
       var hullOpacity = 1.0;
       var xrayMode = false;
-      var crossSection = false;
+      // X-Ray is a shortcut that sets hull transparency to this value (%)
+      var XRAY_TRANSPARENCY = 65;
+      var transparencyBeforeXray = null;
       var hullMesh = null;
       var pickableObjects = [];
 
@@ -762,28 +791,106 @@
       markerHalo.renderOrder = 19;
       zoneMarker.add(markerHalo);
 
-      var markerBasePos = new THREE.Vector3(-10.0, -0.95, 0.35);
-      zoneMarker.position.copy(markerBasePos);
+      zoneMarker.visible = false;
       scene.add(zoneMarker);
 
-      function updateZoneMarker(zone, hitPoint) {
-        if (!zone) return;
-        var col = CLASS_COLOR[zone.cls] || new THREE.Color(0x00c8ff);
+      // Small, non-pulsing hover indicator (separate meshes from the pinned beacon)
+      var hoverMarker = new THREE.Group();
+      var hoverDotMat = new THREE.MeshBasicMaterial({ color: 0x00c8ff, transparent: true, opacity: 0.9, depthTest: false });
+      var hoverDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), hoverDotMat);
+      hoverDot.renderOrder = 18;
+      hoverMarker.add(hoverDot);
+      var hoverRingMat = new THREE.MeshBasicMaterial({ color: 0x00c8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthTest: false });
+      var hoverRing = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 28), hoverRingMat);
+      hoverRing.renderOrder = 17;
+      hoverMarker.add(hoverRing);
+      hoverMarker.visible = false;
+      scene.add(hoverMarker);
+      var hoverLocal = new THREE.Vector3();
+
+      // Pinned selection: the single source of truth. Point and normal are
+      // vessel-local, so the beacon follows bobbing and draft rebuilds.
+      var pinnedZone = null;
+      var pinnedPoint = null;
+      var pinnedNormal = null; // null = chip/anchor pin, always treated as visible
+      var pinnedFromAnchor = false;
+      var BEACON_HIDDEN_OPACITY = 0.25;
+      var beaconVis = 1; // 1 = facing the camera, fades to BEACON_HIDDEN_OPACITY when behind the hull
+      var beaconNormal = new THREE.Vector3();
+      var beaconToCam = new THREE.Vector3();
+
+      function zoneColor(zone) {
+        return CLASS_COLOR[zone.cls] || new THREE.Color(0x00c8ff);
+      }
+
+      function getAnchorPoint(zone) {
+        var ay = zone.anchor[1];
+        if (zone.id === 'boot_top') {
+          ay = (D * 0.45 - draftFraction * D) - 0.12;
+        }
+        return new THREE.Vector3(zone.anchor[0], ay, zone.anchor[2]);
+      }
+
+      function pinZone(zone, localPoint, localNormal) {
+        pinnedZone = zone;
+        pinnedFromAnchor = !localPoint;
+        if (localPoint) pinnedPoint = localPoint.clone();
+        else pinnedPoint = zone.anchor ? getAnchorPoint(zone) : new THREE.Vector3();
+        pinnedNormal = localNormal ? localNormal.clone().normalize() : null;
+
+        var col = zoneColor(zone);
         markerCoreMat.color.copy(col);
         markerRingMat.color.copy(col);
         markerHaloMat.color.copy(col);
-
-        if (hitPoint) {
-          markerBasePos.set(hitPoint.x, hitPoint.y - vessel.position.y, hitPoint.z);
-        } else if (zone.anchor) {
-          var ay = zone.anchor[1];
-          if (zone.id === 'boot_top') {
-            ay = (D * 0.45 - draftFraction * D) - 0.12;
-          }
-          markerBasePos.set(zone.anchor[0], ay, zone.anchor[2]);
-        }
-        zoneMarker.position.set(markerBasePos.x, markerBasePos.y + vessel.position.y, markerBasePos.z);
+        beaconVis = 1;
         zoneMarker.visible = true;
+
+        previewZoneId = null;
+        renderZoneDetails(zone, { preview: false });
+        syncZoneChips(zone.id);
+        syncPinHeader(true);
+        announce(zoneSummaryHtml(zone));
+      }
+
+      function releasePin() {
+        if (!pinnedZone) return;
+        pinnedZone = null;
+        pinnedPoint = null;
+        pinnedNormal = null;
+        pinnedFromAnchor = false;
+        zoneMarker.visible = false;
+        syncZoneChips(null);
+        syncPinHeader(false);
+        renderEmptyInspector();
+        announce('<span>Zone released</span>');
+      }
+
+      // Pinning the zone that is already pinned releases it. Returns true when a pin was set.
+      function togglePin(zone, localPoint, localNormal) {
+        if (pinnedZone && pinnedZone.id === zone.id) {
+          releasePin();
+          return false;
+        }
+        pinZone(zone, localPoint, localNormal);
+        return true;
+      }
+
+      function showHover(hit) {
+        hoverLocal.copy(hit.localPoint);
+        var col = zoneColor(hit.zone);
+        hoverDotMat.color.copy(col);
+        hoverRingMat.color.copy(col);
+        hoverMarker.visible = true;
+        if (!pinnedZone && previewZoneId !== hit.zone.id) {
+          previewZoneId = hit.zone.id;
+          renderZoneDetails(hit.zone, { preview: true });
+        }
+      }
+
+      function hideHover() {
+        hoverMarker.visible = false;
+        if (tooltip) tooltip.style.display = 'none';
+        if (!pinnedZone && previewZoneId !== null) renderEmptyInspector();
       }
 
       // Camera Orbit + Smooth Lerp
@@ -836,8 +943,6 @@
           btn.classList.toggle('is-active', Boolean(active));
           btn.setAttribute('aria-pressed', String(Boolean(active)));
         });
-        crossSection = presetName === 'under';
-        syncCrossUI();
       }
 
       // Container-aware Resize
@@ -857,7 +962,6 @@
       }
 
       buildVessel();
-      updateZoneMarker(findZone(activeZoneId), null);
       applyCamera();
       resizeRenderer();
 
@@ -912,13 +1016,32 @@
           if (Math.abs(lon - 0.52) < 0.04 && relDepth > 0.3 && relDepth < 0.55) zone = findZone('stbd_seachest');
         }
 
-        return { zone: zone, point: pt };
+        // Vessel-local point and a normal that faces the viewer (the hull is double-sided)
+        vessel.updateMatrixWorld();
+        var localPoint = vessel.worldToLocal(pt.clone());
+        var localNormal = null;
+        if (hits[0].face) {
+          var n = hits[0].face.normal.clone().transformDirection(obj.matrixWorld);
+          if (n.dot(raycaster.ray.direction) > 0) n.negate();
+          localNormal = n.transformDirection(new THREE.Matrix4().copy(vessel.matrixWorld).invert());
+        }
+
+        return { zone: zone, point: pt, localPoint: localPoint, localNormal: localNormal };
       }
 
       // Pointer / Mouse interaction (supports dragging smoothly outside canvas bounds)
       var isDragging = false;
       var prevX = 0, prevY = 0;
       var downX = 0, downY = 0;
+
+      // Browsers follow a tap with emulated mouse events; ignore those so a tap
+      // doesn't pin and then immediately toggle the pin off again.
+      var lastTouchTime = 0;
+      function isEmulatedMouse() {
+        return Date.now() - lastTouchTime < 800;
+      }
+      canvas.addEventListener('touchstart', function () { lastTouchTime = Date.now(); }, { passive: true });
+      canvas.addEventListener('touchend', function () { lastTouchTime = Date.now(); }, { passive: true });
 
       function stopDragging() {
         if (!isDragging) return;
@@ -928,7 +1051,7 @@
       }
 
       canvas.addEventListener('mousedown', function (e) {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || isEmulatedMouse()) return;
         isDragging = true;
         isLerping = false;
         prevX = downX = e.clientX;
@@ -943,10 +1066,8 @@
         var dist = Math.hypot(e.clientX - downX, e.clientY - downY);
         if (dist < 6) {
           var hit = pickZoneAtClientPos(e.clientX, e.clientY);
-          if (hit && hit.zone) {
-            renderZoneInspector(hit.zone, true);
-            updateZoneMarker(hit.zone, hit.point);
-          }
+          if (hit && hit.zone) togglePin(hit.zone, hit.localPoint, hit.localNormal);
+          else releasePin();
         }
       });
 
@@ -960,11 +1081,11 @@
         prevY = e.clientY;
         setActivePresetUI(null);
         applyCamera();
-        if (tooltip) tooltip.style.display = 'none';
+        hideHover();
       });
 
       canvas.addEventListener('mousemove', function (e) {
-        if (isDragging) return;
+        if (isDragging || isEmulatedMouse()) return;
 
         var hit = pickZoneAtClientPos(e.clientX, e.clientY);
         var zone = hit ? hit.zone : null;
@@ -982,18 +1103,15 @@
             tooltip.style.top = ty + 'px';
             tooltip.style.display = 'flex';
           }
-          renderZoneInspector(zone, false);
-          updateZoneMarker(zone, hit.point);
+          showHover(hit);
           canvas.style.cursor = 'crosshair';
         } else {
-          if (tooltip) tooltip.style.display = 'none';
+          hideHover();
           canvas.style.cursor = 'grab';
         }
       });
 
-      canvas.addEventListener('mouseleave', function () {
-        if (tooltip) tooltip.style.display = 'none';
-      });
+      canvas.addEventListener('mouseleave', hideHover);
 
       // Scroll-safe wheel zoom: zooms in Fullscreen or with Ctrl/Cmd, otherwise lets page scroll smoothly
       var wheelHintTimer = null;
@@ -1068,10 +1186,8 @@
         if (!touchMoved && touchStartPos && e.changedTouches.length === 1) {
           var t = e.changedTouches[0];
           var hit = pickZoneAtClientPos(t.clientX, t.clientY);
-          if (hit && hit.zone) {
-            renderZoneInspector(hit.zone, true);
-            updateZoneMarker(hit.zone, hit.point);
-          }
+          if (hit && hit.zone) togglePin(hit.zone, hit.localPoint, hit.localNormal);
+          else releasePin();
         }
         if (e.touches.length < 2) prevPinchDist = null;
         if (e.touches.length === 0) {
@@ -1105,13 +1221,6 @@
         });
       }
 
-      function syncCrossUI() {
-        btnCross.forEach(function (btn) {
-          btn.classList.toggle('is-active', crossSection);
-          btn.setAttribute('aria-pressed', String(crossSection));
-        });
-      }
-
       function applyPreset(presetName) {
         var preset = VIEW_PRESETS[presetName];
         if (!preset) return;
@@ -1120,48 +1229,95 @@
         animateToView(preset.theta, preset.phi, r);
       }
 
-      if (draftInput) {
-        draftInput.addEventListener('input', function () {
-          draftFraction = parseInt(this.value, 10) / 100;
-          if (draftVal) draftVal.textContent = this.value + '%';
-          buildVessel();
-          if (activeZoneId === 'boot_top') {
-            updateZoneMarker(findZone('boot_top'), null);
+      // Wires a manual-entry number box to a setter. Valid in-range values apply
+      // live while typing; Enter/blur clamps and normalizes; Escape reverts.
+      function bindNumberInput(numEl, min, max, getValue, setValue) {
+        if (!numEl) return;
+        numEl.addEventListener('input', function () {
+          var v = parseFloat(numEl.value);
+          if (isFinite(v) && v >= min && v <= max) setValue(v, { fromNumber: true });
+        });
+        numEl.addEventListener('change', function () {
+          var v = parseFloat(numEl.value);
+          setValue(isFinite(v) ? v : getValue());
+        });
+        numEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            numEl.blur();
+          } else if (e.key === 'Escape') {
+            // Don't let Escape also exit the CSS fullscreen fallback
+            e.stopPropagation();
+            numEl.value = String(getValue());
+            numEl.blur();
           }
         });
       }
 
-      if (opacityInput) {
-        opacityInput.addEventListener('input', function () {
-          var v = parseInt(this.value, 10);
-          hullOpacity = v / 100;
-          if (opacityVal) opacityVal.textContent = v + '%';
-          xrayMode = v <= 40;
-          syncXrayUI();
-          if (hullMesh) {
-            hullMesh.material.transparent = hullOpacity < 1.0;
-            hullMesh.material.opacity = hullOpacity;
-          }
+      function getDraft() {
+        return Math.round(draftFraction * 100);
+      }
+
+      // value: 20 .. 80, in percent
+      function setDraft(value, opts) {
+        var v = Math.max(20, Math.min(80, Math.round(value) || 0));
+        draftFraction = v / 100;
+        if (draftInput) draftInput.value = String(v);
+        if (draftNum && !(opts && opts.fromNumber)) draftNum.value = String(v);
+        buildVessel();
+        if (pinnedZone && pinnedFromAnchor && pinnedZone.anchor) {
+          pinnedPoint.copy(getAnchorPoint(pinnedZone));
+        }
+      }
+
+      if (draftInput) {
+        draftInput.addEventListener('input', function () {
+          setDraft(parseInt(this.value, 10));
         });
       }
+      bindNumberInput(draftNum, 20, 80, getDraft, setDraft);
+
+      // Single source of truth for hull see-through-ness.
+      // value: 0 (solid hull) .. 80 (most see-through), in percent.
+      // Any change not coming from the X-Ray button turns X-Ray off.
+      // opts.fromNumber: the number box is the source, so don't rewrite it mid-typing.
+      function setHullTransparency(value, opts) {
+        var fromXray = Boolean(opts && opts.fromXray);
+        var v = Math.max(0, Math.min(80, Math.round(value) || 0));
+        if (!fromXray) {
+          xrayMode = false;
+          transparencyBeforeXray = null;
+        }
+        hullOpacity = (100 - v) / 100;
+        if (transparencyInput) transparencyInput.value = String(v);
+        if (transparencyNum && !(opts && opts.fromNumber)) transparencyNum.value = String(v);
+        if (hullMesh) {
+          hullMesh.material.transparent = hullOpacity < 1.0;
+          hullMesh.material.opacity = hullOpacity;
+        }
+        syncXrayUI();
+      }
+
+      if (transparencyInput) {
+        transparencyInput.addEventListener('input', function () {
+          setHullTransparency(parseInt(this.value, 10));
+        });
+      }
+      bindNumberInput(transparencyNum, 0, 80, function () {
+        return Math.round((1 - hullOpacity) * 100);
+      }, setHullTransparency);
 
       btnXray.forEach(function (btn) {
         btn.addEventListener('click', function () {
-          xrayMode = !xrayMode;
-          hullOpacity = xrayMode ? 0.35 : 1.0;
-          if (opacityInput) opacityInput.value = String(Math.round(hullOpacity * 100));
-          if (opacityVal) opacityVal.textContent = Math.round(hullOpacity * 100) + '%';
-          syncXrayUI();
-          if (hullMesh) {
-            hullMesh.material.transparent = hullOpacity < 1.0;
-            hullMesh.material.opacity = hullOpacity;
+          if (!xrayMode) {
+            transparencyBeforeXray = Math.round((1 - hullOpacity) * 100);
+            xrayMode = true;
+            setHullTransparency(XRAY_TRANSPARENCY, { fromXray: true });
+          } else {
+            var restore = transparencyBeforeXray === null ? 0 : transparencyBeforeXray;
+            xrayMode = false;
+            transparencyBeforeXray = null;
+            setHullTransparency(restore, { fromXray: true });
           }
-        });
-      });
-
-      btnCross.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          applyPreset(crossSection ? 'overview' : 'under');
         });
       });
 
@@ -1190,15 +1346,32 @@
           var id = chip.getAttribute('data-zone-select');
           var zone = findZone(id);
           if (!zone) return;
+          // Releasing (chip of the pinned zone) leaves the camera where it is
+          if (!togglePin(zone, null, null)) return;
           setActivePresetUI(null);
-          renderZoneInspector(zone, true);
-          updateZoneMarker(zone, null);
           if (zone.focus) {
             var r = stage.clientWidth < 540 ? zone.focus.radius + 7 : zone.focus.radius;
             animateToView(zone.focus.theta, zone.focus.phi, r);
           }
         });
       });
+
+      // Release: Escape anywhere inside the viewer, or the inspector's release button
+      root.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && pinnedZone) {
+          // Keep this Escape from also leaving the CSS fullscreen fallback
+          e.stopPropagation();
+          releasePin();
+        }
+      });
+
+      if (btnReleasePin) {
+        btnReleasePin.addEventListener('click', function () {
+          releasePin();
+          // The button is hidden now; keep keyboard focus inside the viewer
+          canvas.focus({ preventScroll: true });
+        });
+      }
 
       // Pause rendering when off-screen or tab hidden
       var isVisible = true;
@@ -1270,19 +1443,43 @@
           vessel.position.y = Math.sin(time * 0.38) * 0.05;
         }
 
-        // Keep 3D target beacon synced with vessel bobbing & facing the camera
-        if (zoneMarker.visible) {
-          zoneMarker.position.set(markerBasePos.x, markerBasePos.y + vessel.position.y, markerBasePos.z);
+        // Pinned beacon: follow the vessel; fade and stop pulsing when the pinned point faces away
+        if (zoneMarker.visible && pinnedPoint) {
+          vessel.updateMatrixWorld();
+          zoneMarker.position.copy(pinnedPoint);
+          vessel.localToWorld(zoneMarker.position);
+          var facing = true;
+          if (pinnedNormal) {
+            beaconNormal.copy(pinnedNormal).transformDirection(vessel.matrixWorld);
+            beaconToCam.copy(camera.position).sub(zoneMarker.position);
+            facing = beaconNormal.dot(beaconToCam) > 0;
+          }
+          beaconVis += ((facing ? 1 : BEACON_HIDDEN_OPACITY) - beaconVis) * 0.15;
+          // 1 when fully visible, 0 when fully faded
+          var pulseWeight = (beaconVis - BEACON_HIDDEN_OPACITY) / (1 - BEACON_HIDDEN_OPACITY);
+
           markerRing.lookAt(camera.position);
           markerHalo.lookAt(camera.position);
+          markerCoreMat.opacity = 0.95 * beaconVis;
+          markerRingMat.opacity = 0.85 * beaconVis;
           if (!prefersReducedMotion) {
-            var pulse = 1 + Math.sin(time * 3.8) * 0.14;
+            var pulse = 1 + Math.sin(time * 3.8) * 0.14 * pulseWeight;
             markerRing.scale.set(pulse, pulse, 1);
             var haloCycle = (time * 0.75) % 1;
             var haloScale = 0.85 + haloCycle * 0.85;
             markerHalo.scale.set(haloScale, haloScale, 1);
-            markerHaloMat.opacity = (1 - haloCycle) * 0.55;
+            markerHaloMat.opacity = (1 - haloCycle) * 0.55 * pulseWeight;
+          } else {
+            markerHaloMat.opacity = 0.45 * pulseWeight;
           }
+        }
+
+        // Hover indicator follows the vessel bobbing
+        if (hoverMarker.visible) {
+          vessel.updateMatrixWorld();
+          hoverMarker.position.copy(hoverLocal);
+          vessel.localToWorld(hoverMarker.position);
+          hoverRing.lookAt(camera.position);
         }
 
         renderer.render(scene, camera);

@@ -1229,6 +1229,108 @@ section[id] {
   color: var(--hv-muted);
 }
 
+/* Zone Inspector: pinned-state header */
+.hv-panel__head--inspector {
+  align-items: center;
+  min-height: 1.9rem;
+}
+
+.hv-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.hv-pin[hidden] {
+  display: none;
+}
+
+.hv-pin__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--hv-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hv-cyan);
+}
+
+.hv-pin__label .hv-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.hv-pin__hint {
+  font-family: var(--hv-mono);
+  font-size: 0.62rem;
+  color: var(--hv-muted);
+}
+
+.hv-pin__release {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid var(--hv-border);
+  border-radius: var(--radius-md);
+  background: rgba(0, 200, 255, 0.06);
+  color: var(--hv-text);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.hv-pin__release:hover {
+  background: rgba(0, 200, 255, 0.16);
+  border-color: var(--hv-border-strong);
+  color: #ffffff;
+}
+
+.hv-pin__release:focus-visible {
+  outline: 2px solid var(--hv-cyan);
+  outline-offset: 2px;
+}
+
+/* Touch devices: no Escape key hint, and a 44x44px release target */
+@media (hover: none) {
+  .hv-pin__hint {
+    display: none;
+  }
+
+  .hv-pin__release {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@container hull-showcase (max-width: 640px) {
+  .hv-pin__release {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.hv-inspector__empty {
+  padding: 0.25rem 0 0.875rem;
+  font-family: var(--hv-mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--hv-muted);
+}
+
+.hv-inspector__hint {
+  margin-top: 0.6rem;
+  font-family: var(--hv-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hv-cyan);
+  opacity: 0.85;
+}
+
 /* Zone Inspector Details */
 .hv-inspector__top {
   display: flex;
@@ -1352,7 +1454,7 @@ section[id] {
 
 .hv-slider-row {
   display: grid;
-  grid-template-columns: 5.75rem 1fr 2.6rem;
+  grid-template-columns: 5.75rem 1fr auto;
   align-items: center;
   gap: 0.65rem;
 }
@@ -1397,11 +1499,51 @@ section[id] {
 }
 
 .hv-slider-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
   font-family: var(--hv-mono);
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--hv-cyan);
   text-align: right;
+}
+
+/* Manual-entry number box next to each slider */
+.hv-num {
+  width: 3.1rem;
+  min-height: 1.9rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--hv-border);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 200, 255, 0.06);
+  color: var(--hv-cyan);
+  font: inherit;
+  text-align: right;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.hv-num::-webkit-outer-spin-button,
+.hv-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.hv-num:hover {
+  border-color: var(--hv-border-strong);
+}
+
+.hv-num:focus-visible {
+  outline: 2px solid var(--hv-cyan);
+  outline-offset: 1px;
+  background: rgba(0, 200, 255, 0.12);
+}
+
+.hv-num__unit {
+  color: var(--hv-muted);
 }
 
 .hv-presets-group {
