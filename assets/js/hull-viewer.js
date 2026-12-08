@@ -53,8 +53,8 @@
     { id: 'port_bilge', name: 'Port Bilge Keel', thickness: 31, density: 0.69, region: 'bilge_p', focus: { theta: Math.PI - 0.18, phi: 1.65, radius: 24 }, anchor: [-1.5, -1.05, -3.35] },
     { id: 'bow_bulb', name: 'Bow Bulb', thickness: 42, density: 0.88, region: 'bow', focus: { theta: -1.12, phi: 1.62, radius: 22 }, anchor: [-10.0, -0.95, 0.35] },
     { id: 'stern_bottom', name: 'Stern Underwater', thickness: 35, density: 0.76, region: 'stern', focus: { theta: 1.18, phi: 1.65, radius: 24 }, anchor: [9.6, -0.95, 0.7] },
-    { id: 'propeller', name: 'Propeller', thickness: 22, density: 0.90, region: 'prop', focus: { theta: -1.32, phi: 1.68, radius: 19 }, anchor: [-10.75, -0.84, 0] },
-    { id: 'rudder', name: 'Rudder', thickness: 19, density: 0.61, region: 'rudder', focus: { theta: -1.42, phi: 1.52, radius: 20 }, anchor: [-10.9, -0.48, 0] },
+    { id: 'propeller', name: 'Propeller', thickness: 22, density: 0.90, region: 'prop', focus: { theta: 1.32, phi: 1.68, radius: 19 }, anchor: [11.3, -0.72, 0] },
+    { id: 'rudder', name: 'Rudder', thickness: 19, density: 0.61, region: 'rudder', focus: { theta: 1.42, phi: 1.52, radius: 20 }, anchor: [12.4, -0.69, 0] },
     { id: 'port_seachest', name: 'Port Sea Chest', thickness: 48, density: 0.97, region: 'sc_p', focus: { theta: 0.08, phi: 1.56, radius: 19 }, anchor: [0.5, -0.75, 3.58] },
     { id: 'stbd_seachest', name: 'Stbd Sea Chest', thickness: 44, density: 0.94, region: 'sc_s', focus: { theta: Math.PI - 0.08, phi: 1.56, radius: 19 }, anchor: [0.5, -0.75, -3.58] },
     { id: 'boot_top', name: 'Boot Top Band', thickness: 8, density: 0.45, region: 'waterline', focus: { theta: 0.42, phi: 1.18, radius: 26 }, anchor: [-1.2, -0.25, 3.55] },
@@ -63,7 +63,8 @@
   ];
 
   var VIEW_PRESETS = {
-    overview: { theta: 0.38, phi: 0.62, radius: 33 },
+    // Default start view: broadside, camera just above the waterline
+    overview: { theta: 0.12, phi: 1.34, radius: 35 },
     under: { theta: 0.28, phi: 2.02, radius: 26 },
     bow: { theta: -1.12, phi: 1.5, radius: 22 },
     stern: { theta: 1.18, phi: 1.32, radius: 25 },
@@ -429,18 +430,61 @@
         var zone = findZone('propeller');
         var propMat = new THREE.MeshStandardMaterial({ color: CLASS_COLOR[zone.cls], roughness: 0.55, metalness: 0.4 });
         var propG = new THREE.Group();
-        propG.position.set(-L * 0.5 + 0.25, -D * 0.28, 0);
+        // Stern is at +X (superstructure and funnel are there); place the propeller just aft of the hull end
+        propG.position.set(L * 0.5 + 0.3, -D * 0.24, 0);
         propG.userData = { zone: zone, type: 'zone' };
 
-        var hub = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), propMat);
-        propG.add(hub);
+        // Propeller dimensions (shaft axis = X, blades spin in the YZ plane)
+        var BLADE_COUNT = 4;
+        var BLADE_ROOT = 0.16;      // radial start of the blade (inside the hub)
+        var BLADE_TIP = 1.0;        // propeller radius
+        var BLADE_PITCH = 0.55;     // blade twist angle in radians
+        var BLADE_THICKNESS = 0.04;
+        var s = BLADE_TIP;
 
-        for (var b = 0; b < 4; b++) {
-          var blade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.55, 1.4, 8), propMat);
-          blade.rotation.x = (b / 4) * Math.PI * 2;
-          blade.position.y = 0.5;
+        // Blade outline in 2D: x = radial distance, y = chord (width).
+        // Narrow at the root, widest around mid-span, rounded and slightly skewed tip.
+        var outline = new THREE.Shape();
+        outline.moveTo(BLADE_ROOT, -0.11);
+        outline.bezierCurveTo(0.42 * s, -0.30 * s, 0.86 * s, -0.27 * s, BLADE_TIP, -0.02 * s);
+        outline.bezierCurveTo(1.03 * s, 0.09 * s, 0.80 * s, 0.27 * s, 0.50 * s, 0.25 * s);
+        outline.bezierCurveTo(0.32 * s, 0.24 * s, 0.22 * s, 0.15 * s, BLADE_ROOT, 0.11);
+
+        var bladeGeo = new THREE.ExtrudeGeometry(outline, {
+          depth: BLADE_THICKNESS,
+          curveSegments: 24,
+          bevelEnabled: true,
+          bevelThickness: 0.012,
+          bevelSize: 0.012,
+          bevelSegments: 2
+        });
+        bladeGeo.translate(0, 0, -BLADE_THICKNESS / 2);
+        // Remap axes: shape X -> world Y (radial), shape Y -> world Z (chord), extrusion Z -> world X (thickness along shaft)
+        bladeGeo.applyMatrix4(new THREE.Matrix4().set(
+          0, 0, 1, 0,
+          1, 0, 0, 0,
+          0, 1, 0, 0,
+          0, 0, 0, 1
+        ));
+        bladeGeo.computeVertexNormals();
+
+        for (var b = 0; b < BLADE_COUNT; b++) {
+          var blade = new THREE.Mesh(bladeGeo, propMat);
+          // Euler XYZ: twist around the radial axis (pitch) first, then spin into place around the shaft
+          blade.rotation.set((b / BLADE_COUNT) * Math.PI * 2, BLADE_PITCH, 0);
           propG.add(blade);
         }
+
+        // Hub (boss): tapered cylinder along the shaft axis
+        var hubGeo = new THREE.CylinderGeometry(0.17, 0.24, 0.5, 24);
+        hubGeo.rotateZ(-Math.PI / 2);
+        propG.add(new THREE.Mesh(hubGeo, propMat));
+
+        // Hub cap: cone pointing aft (towards +X, away from the hull)
+        var capGeo = new THREE.ConeGeometry(0.17, 0.28, 24);
+        capGeo.rotateZ(-Math.PI / 2);
+        capGeo.translate(0.39, 0, 0);
+        propG.add(new THREE.Mesh(capGeo, propMat));
 
         vessel.add(propG);
         propG.children.forEach(function (child) {
@@ -453,8 +497,9 @@
       function buildRudder() {
         var zone = findZone('rudder');
         var rudMat = new THREE.MeshStandardMaterial({ color: CLASS_COLOR[zone.cls], roughness: 0.7 });
-        var rud = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.6, 1.0), rudMat);
-        rud.position.set(-L * 0.5 + 0.1, -D * 0.16, 0);
+        // Rudder: long along the ship (X), tall (Y), thin sideways (Z); sits aft of the propeller
+        var rud = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 0.18), rudMat);
+        rud.position.set(L * 0.5 + 1.4, -D * 0.23, 0);
         rud.userData = { zone: zone, type: 'zone' };
         vessel.add(rud);
         pickableObjects.push(rud);
